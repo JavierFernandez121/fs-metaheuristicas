@@ -7,7 +7,6 @@
 > `results/` (generadas por `experiments/`), nunca escritas a mano.
 
 ## 1. Resumen  ·  Ambos (al final)
-# Resumen
 
 Este proyecto estudia la selección automática de características como un problema de optimización combinatoria aplicado a la clasificación supervisada. El objetivo es encontrar subconjuntos de variables que permitan obtener una buena capacidad predictiva reduciendo, al mismo tiempo, la dimensionalidad de los datos. Para ello se implementan cinco metaheurísticas: algoritmo genético (GA), optimización por enjambre de partículas binaria (BPSO), recocido simulado (SA), búsqueda tabú y NSGA-II.
 
@@ -406,11 +405,10 @@ Coste. NSGA-II es tambien el mas rapido de los metodos con presupuesto completo 
 - El frente de Pareto de NSGA-II recupera la dimension intrinseca de Madelon (5 variables).
 
 ## 9. Discusion  ·  Ambos
-# 9. Discusión
 
 Los experimentos muestran que no existe una metaheurística que sea la mejor en todos los escenarios. El rendimiento depende de la dimensionalidad del conjunto de datos, de la estructura de las variables y de la formulación de la función objetivo.
 
-En Breast Cancer, las cinco metaheurísticas monoobjetivo y NSGA-II consiguen errores de validación cruzada reducidos. Sin embargo, las diferencias de precisión en test entre los métodos estocásticos no resultan significativas después de aplicar la corrección de Holm. Esto indica que una mejora durante la búsqueda no implica necesariamente una mejora equivalente en datos no utilizados durante la optimización.
+En Breast Cancer, las cuatro metaheurísticas monoobjetivo y NSGA-II consiguen errores de validación cruzada reducidos. Sin embargo, las diferencias de precisión en test entre los métodos estocásticos no resultan significativas después de aplicar la corrección de Holm. Esto indica que una mejora durante la búsqueda no implica necesariamente una mejora equivalente en datos no utilizados durante la optimización.
 
 La brecha entre el error de validación cruzada y el error de test es especialmente relevante en los métodos wrapper. Al evaluar numerosos subconjuntos, la búsqueda puede encontrar combinaciones que se ajustan accidentalmente a las particiones de validación. Por ello, la precisión de test constituye una medida necesaria para evaluar la capacidad de generalización y no debe confundirse con el mejor valor encontrado durante la optimización.
 
@@ -425,7 +423,6 @@ También deben considerarse las limitaciones del estudio. Se utilizan dos conjun
 En conjunto, los resultados sugieren que la formulación del problema es tan importante como el algoritmo de búsqueda. La optimización multiobjetivo resulta especialmente interesante cuando la reducción de dimensionalidad es un objetivo prioritario y no debe quedar subordinada a un peso fijo dentro de una función escalar.
 
 ## 10. Conclusiones y trabajo futuro  ·  Ambos
-# 10. Conclusiones y trabajo futuro
 
 El proyecto ha abordado la selección de características como un problema de optimización combinatoria y ha desarrollado cinco metaheurísticas para explorar el espacio de subconjuntos: GA, BPSO, SA, búsqueda tabú y NSGA-II.
 
@@ -448,15 +445,56 @@ En definitiva, el proyecto muestra que la selección de características requier
 
 ## 11. Uso de la IA  ·  Ambos
 
-Durante el desarrollo del proyecto se utilizaron herramientas de inteligencia artificial como apoyo a la planificación, comprensión, programación, revisión y documentación.
+### 11.1 Herramientas y para que se usaron
 
-Las herramientas se emplearon para proponer una estructura inicial del repositorio, explicar conceptos relacionados con la optimización combinatoria y las metaheurísticas, sugerir implementaciones y ayudar a interpretar errores detectados durante las pruebas. También se utilizaron para mejorar la redacción de algunos apartados de la memoria y organizar la presentación de los resultados.
+- **Claude (Anthropic).** Persona A lo uso para implementar los cinco metodos de busqueda (GA, BPSO, SA,
+  busqueda tabu y NSGA-II), los scripts de ajuste de parametros y de validacion frente a pymoo, la
+  depuracion de pruebas, la busqueda y verificacion de referencias del estado del arte y los borradores de
+  las secciones 3.7, 4 y 5. [Persona B: Claude u otra herramienta, para la estructura del repositorio, la
+  funcion objetivo, las lineas base, los metodos clasicos, los scripts de experimentos y la seccion 8.]
+- La IA no se uso como fuente de resultados: todas las cifras de la memoria salen de los ficheros que
+  generan los scripts (`results/`, `herramientas_a/`).
 
-La inteligencia artificial no se consideró una fuente de resultados experimentales. Las cifras presentadas en la memoria proceden de los archivos generados por los scripts de experimentación. Las propuestas de código y documentación fueron revisadas frente a la implementación del proyecto.
+### 11.2 Peticiones relevantes
 
-Durante la revisión se identificaron errores lógicos que requirieron comprobación y corrección, como problemas en la gestión del presupuesto de evaluaciones y en la lógica de la búsqueda tabú. Esto pone de manifiesto que las respuestas generadas automáticamente pueden contener errores y deben verificarse mediante pruebas y análisis del código.
+| Peticion (resumen) | Resultado | Problema detectado |
+| --- | --- | --- |
+| Implementar GA, BPSO, SA, tabu y NSGA-II a partir del plan del trabajo, y adaptarlos a la interfaz del repositorio | Implementaciones propias con pruebas automaticas (`tests/test_persona_a.py`) | La primera version usaba otra interfaz y otros parametros que los esqueletos, y hubo que rehacerla |
+| Depurar una prueba que se quedaba colgada | Se corrigio la prueba | La primera hipotesis de la IA (ordenacion lenta de NSGA-II) era incorrecta; la causa real era un metodo de busqueda aleatoria sin proteccion frente a la cache |
+| Ajustar parametros y validar NSGA-II frente a pymoo | Cociente de hipervolumen 0,999; ajuste de BPSO (`w = 0,9`) y SA (`k_max = 5`) | `k_max = 5` solo se confirmo en Breast Cancer; el script sobrescribia resultados anteriores y hubo que cambiarlo |
+| Buscar y verificar referencias para el estado del arte | 15 referencias con autores, ano, revista y DOI comprobados | La IA no leyo los articulos completos: lo que atribuye a cada uno viene de resumenes e introducciones, y hubo que abrirlos para confirmarlo |
+| [Persona B: peticion principal] | [resultado] | [problema] |
 
-El registro de las interacciones más relevantes, las herramientas utilizadas y los resultados obtenidos se recoge en el archivo `docs/registro_ia.md`.
+### 11.3 Errores de la IA detectados y como se detectaron
+
+1. **Cache sin coste y bucles infinitos.** En `fitness.py` las mascaras repetidas salen de la cache y no
+   gastan presupuesto, de modo que un metodo ya convergido puede no terminar nunca. Se detecto al revisar
+   la funcion objetivo y se resolvio con un guardian que corta la busqueda tras muchas evaluaciones
+   seguidas sin ningun entrenamiento nuevo. El mismo problema aparecia en la busqueda aleatoria
+   (`random_search.py`) [Persona B: como se resolvio o se documento].
+2. **NSGA-II sin historial.** `fitness.multi()` no actualiza el mejor valor ni la curva de convergencia, y
+   NSGA-II devolvia una solucion vacia en las tablas. Se corrigio llamando tambien a `fitness(mask)`.
+3. **Dos errores en `tabu.py`.** La aspiracion nunca se aplicaba (el vecino se comparaba con `best_f`
+   despues de evaluarlo, cuando ya estaba actualizado) y la diversificacion saltaba cada 31 iteraciones
+   aunque la busqueda estuviera mejorando. Los detecto Persona B al revisar el codigo; las pruebas
+   automaticas no los detectaron. Se corrigio con tres lineas, se repitio el ajuste de la seccion 5.9 y se
+   volvieron a ejecutar los experimentos de tabu, descartando los resultados antiguos.
+4. **Frases de la seccion 8 que no cuadraban con los datos.** [Persona B: cuales eran, como se
+   detectaron al comparar con las tablas y como se corrigieron.]
+5. **Referencias.** La IA propuso y verifico referencias, pero la lectura de los articulos corresponde a las
+   personas autoras. [Persona A: indica cuales has abierto y leido.]
+
+### 11.4 Valoracion critica
+
+La IA ahorro mucho tiempo en codigo repetitivo, estructura de experimentos y primeras redacciones, y
+permitio comparar cinco metodos con ajuste de parametros y validacion externa en poco tiempo. Pero
+produjo errores plausibles que no fallan de forma evidente: un metodo que no termina solo en casos
+extremos, una aspiracion que nunca actua sin dar ningun aviso, una causa de un fallo mal diagnosticada.
+Ninguno lo detecto una prueba automatica por si sola: se encontraron revisando el codigo, ejecutando casos
+extremos y comparando con una libreria de referencia. Por eso todas las cifras salen de los ficheros
+generados por los scripts, el codigo de cada persona lo revisa la otra, y las referencias se comprueban
+abriendo los articulos. [Cada autor: una o dos frases sobre que parte del codigo entiende, que cambio o
+rechazo de lo que propuso la IA.]
 
 ## 12. Referencias y anexos
 

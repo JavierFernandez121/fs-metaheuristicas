@@ -7,37 +7,59 @@
 > `results/` (generadas por `experiments/`), nunca escritas a mano.
 
 ## 1. Resumen  ·  Ambos (al final)
-(< 300 palabras)
+# Resumen
+
+Este proyecto estudia la selección automática de características como un problema de optimización combinatoria aplicado a la clasificación supervisada. El objetivo es encontrar subconjuntos de variables que permitan obtener una buena capacidad predictiva reduciendo, al mismo tiempo, la dimensionalidad de los datos. Para ello se implementan cinco metaheurísticas: algoritmo genético (GA), optimización por enjambre de partículas binaria (BPSO), recocido simulado (SA), búsqueda tabú y NSGA-II.
+
+Los métodos se evalúan mediante un enfoque wrapper, utilizando un clasificador k-NN y validación cruzada, y se comparan con métodos clásicos de selección de características. Los experimentos se realizan sobre los conjuntos Breast Cancer Wisconsin y Madelon, con una partición independiente de entrenamiento y prueba y un presupuesto común de evaluaciones para los métodos de búsqueda.
+
+Se estudian tanto la calidad predictiva como el número de características seleccionadas, el coste computacional y la capacidad de generalización. Además, se analiza el compromiso entre ambos objetivos mediante el frente de Pareto obtenido por NSGA-II.
+
+Los resultados muestran que el rendimiento depende tanto de la estructura del conjunto de datos como de la formulación del problema. En particular, NSGA-II resulta especialmente adecuado para Madelon, donde permite encontrar subconjuntos pequeños con elevada capacidad predictiva. También se observa que una búsqueda intensiva basada en validación cruzada puede producir sobreajuste durante la selección de variables.
+
 
 ## 2. Introduccion y motivacion  ·  Ambos
 
 ## 3. Descripcion del problema y estado del arte  ·  A: metaheuristicas y NSGA-II · B: filtros, wrappers y embebidos
+# 3.1 El problema de seleccion de variables · B
+Seleccionar variables persigue tres objetivos: mejorar la prediccion, obtener modelos mas rapidos y baratos de usar y entender mejor el proceso que genera los datos (Guyon y Elisseeff, 2003). Los metodos se agrupan en tres familias segun como se relacionan con el modelo: filtros, wrappers y metodos embebidos. Las tres aparecen en este trabajo: la informacion mutua es un filtro, todos los metodos de busqueda (SFS y las metaheuristicas) son wrappers y LASSO es embebido.
 
-### 3.A Estado del arte: metaheuristicas y NSGA-II  ·  A
+# 3.2 Filtros · B
+Un filtro puntua las variables con una medida estadistica calculada solo con los datos, sin entrenar el modelo final, y se queda con las mejores. Son muy rapidos y no dependen del clasificador. La informacion mutua es una de las medidas mas usadas porque detecta cualquier tipo de dependencia, no solo la lineal; Battiti (1994) la propuso para elegir variables de forma voraz teniendo en cuenta tambien la redundancia con las ya elegidas, idea que Peng, Long y Ding (2005) formalizaron con el criterio mRMR (maxima relevancia, minima redundancia). La limitacion de los filtros univariantes es que evaluan cada variable por separado: no ven variables que solo son utiles en combinacion ni el sesgo del clasificador que se usara despues.
 
-#### 3.A.1 Seleccion de caracteristicas como busqueda de subconjuntos
+# 3.3 Wrappers · B
+Kohavi y John (1997) formalizaron el enfoque wrapper: la seleccion es una busqueda en el espacio de subconjuntos y el propio algoritmo de aprendizaje, usado como caja negra, evalua cada candidato, normalmente con validacion cruzada. Su ventaja es que elige las variables que mejor funcionan con ese clasificador concreto; su inconveniente, el coste, porque cada evaluacion entrena modelos. Las estrategias de busqueda clasicas son voraces: la seleccion secuencial hacia delante (Whitney, 1971) y su version flotante (SFFS), que permite quitar variables ya anadidas (Pudil, Novovicova y Kittler, 1994). Las metaheuristicas son otra forma de recorrer el mismo espacio, con mas capacidad de escapar de optimos locales; Xue et al. (2016) revisan su uso en seleccion de variables (ver 3.x).
 
-La seleccion de caracteristicas busca reducir la dimension de los datos manteniendo o mejorando el
-rendimiento de un clasificador, y es dificil sobre todo por el tamano del espacio de busqueda: hay `2^n`
-subconjuntos para `n` variables (Xue et al., 2016). Los metodos se agrupan en filtros, que valoran los
-subconjuntos con criterios independientes del clasificador, y wrappers, que incluyen el clasificador en
-la evaluacion y suelen conseguir mejor rendimiento para ese clasificador concreto, a costa de un mayor
-coste computacional (Xue et al., 2016). Kohavi y John (1997) formalizaron el enfoque wrapper: la
-busqueda se adapta al algoritmo de aprendizaje y al dominio, y lo compararon con un filtro (Relief), con
-mejoras de precision en algunos conjuntos de datos. Este trabajo adopta el enfoque wrapper (seccion 4.2);
-como cada subconjunto candidato exige entrenar un modelo, todos los metodos se comparan con el mismo
-presupuesto de evaluaciones.
+# 3.4 Metodos embebidos · B
+En los metodos embebidos la seleccion forma parte del entrenamiento. El ejemplo de referencia es LASSO (Tibshirani, 1996): una penalizacion sobre la suma de los valores absolutos de los coeficientes lleva muchos de ellos exactamente a cero, de modo que el modelo ajustado ya indica que variables se usan. Es mucho mas barato que un wrapper, pero queda ligado a un modelo concreto (lineal, en el caso de LASSO).
 
-#### 3.A.2 Metaheuristicas para seleccion de caracteristicas
+# 3.5 Sobreajuste en la seleccion y comparacion rigurosa · B
+Cuando una busqueda intensiva se guia por la estimacion de validacion cruzada, esa estimacion acaba sobreajustada: es optimista y no sirve para comparar metodos de seleccion entre si. Reunanen (2003) lo mostro empiricamente y concluyo que el rendimiento final debe medirse en un conjunto de test independiente; con ese criterio, algunas ventajas atribuidas a busquedas mas exhaustivas frente a otras mas simples desaparecian. Cawley y Talbot (2010) muestran que este sobreajuste en la seleccion de modelos puede ser tan grande como las diferencias entre algoritmos. Por eso este trabajo separa un 30 % de test que la busqueda no ve nunca (4.7) y analiza la diferencia entre error CV y error de test. Para comparar varios metodos se siguen las recomendaciones de Demsar (2006): test de Friedman para todos a la vez y test de rangos con signo de Wilcoxon por pares.
 
-Como enumerar todos los subconjuntos es inviable, se recurre a heuristicas. Meiri y Zahavi (2006)
-subrayan que el problema es de optimizacion combinatoria, de tipo NP-duro, y sin solucion analitica.
-Segun Xue et al. (2016), los algoritmos geneticos (GA) y la optimizacion por enjambre de particulas
-(PSO) son las dos tecnicas de computacion evolutiva mas populares en este campo, con un aumento fuerte
-del numero de publicaciones desde 2007, sobre todo de PSO. Agrawal et al. (2021) revisan una decada de
-metaheuristicas (2009-2019) con variantes binarias, las clasifican segun su comportamiento e
-identifican retos y lineas abiertas. Los cuatro metodos monoobjetivo de este trabajo tienen precedentes
-directos:
+# 3.6 El NIPS 2003 Feature Selection Challenge · B
+Madelon procede de este concurso, en el que se propusieron cinco conjuntos de datos de dominios distintos y se pedia clasificar con el menor numero de variables posible (Guyon et al., 2004). Participaron 78 grupos; las mejores propuestas combinaban filtros, wrappers o metodos embebidos con random forests, metodos de nucleo o redes neuronales. Al ser un problema con variables relevantes conocidas y mucho ruido, sigue siendo un banco de pruebas habitual para metodos de seleccion.
+
+# 3.x Metaheuristicas y NSGA-II · A
+
+
+### 3.7 Metaheuristicas y NSGA-II  ·  A
+
+#### 3.7.1 La busqueda de subconjuntos con metaheuristicas
+
+Este trabajo adopta el enfoque wrapper (secciones 3.1 y 3.3; formulacion en 4.2): cada subconjunto
+candidato se evalua entrenando un modelo, lo que suele dar mejor rendimiento para ese clasificador a
+costa de mayor coste computacional (Xue et al., 2016). Como enumerar los `2^n` subconjuntos es inviable,
+se necesita una estrategia de busqueda, y todos los metodos se comparan con el mismo presupuesto de
+evaluaciones. Meiri y Zahavi (2006) subrayan que el problema es de optimizacion combinatoria, de tipo
+NP-duro, y sin solucion analitica, de modo que hay que usar metodos heuristicos. Segun Xue et al. (2016),
+los algoritmos geneticos (GA) y la optimizacion por enjambre de particulas (PSO) son las dos tecnicas de
+computacion evolutiva mas populares en este campo, con un aumento fuerte del numero de publicaciones
+desde 2007, sobre todo de PSO. Agrawal et al. (2021) revisan una decada de metaheuristicas (2009-2019)
+con variantes binarias, las clasifican segun su comportamiento e identifican retos y lineas abiertas.
+
+#### 3.7.2 Metaheuristicas monoobjetivo
+
+Los cuatro metodos monoobjetivo de este trabajo tienen precedentes directos:
 
 - **Algoritmos geneticos.** Su representacion natural es una cadena binaria en la que un 1 indica que la
   variable se selecciona, y Siedlecki y Sklansky (1989) los introdujeron para este problema; Xue et al.
@@ -58,11 +80,12 @@ directos:
   de candidatos, que es el diseno de este trabajo (apartado 5.6). La comparan con un GA, con busquedas
   secuenciales (incluidas las flotantes SFFS y SBFS) y con ramificacion y poda, la encuentran
   prometedora por la calidad de los subconjuntos y su eficiencia, y estudian el efecto de sus parametros.
-  Recomiendan una lista tabu de tamano entre `n/2` y `3n`; en nuestro ajuste (apartado 5.9) las tenencias mas largas (15 y 30) fueron algo peores que la corta por defecto , aunque su lista y la nuestra no son equivalentes. Sus experimentos usan datos
-  sinteticos (30, 60 y 100 variables) y los propios autores proponen probarlo con datos reales, que es lo
-  que hace este trabajo.
+  Recomiendan una lista tabu de tamano entre `n/2` y `3n`; en nuestro ajuste (apartado 5.9) las tenencias
+  mas largas (15 y 30) fueron algo peores que la corta por defecto, aunque su lista y la nuestra no son
+  equivalentes. Sus experimentos usan datos sinteticos (30, 60 y 100 variables) y los propios autores
+  proponen probarlo con datos reales, que es lo que hace este trabajo.
 
-#### 3.A.3 Enfoque multiobjetivo y NSGA-II
+#### 3.7.3 Enfoque multiobjetivo y NSGA-II
 
 La seleccion de caracteristicas tiene dos objetivos, maximizar el rendimiento de clasificacion y
 minimizar el numero de variables, que a menudo entran en conflicto, aunque no siempre: en algunos
@@ -82,17 +105,17 @@ coste `O(M N^2)` (frente a `O(M N^3)` en la version anterior), elitismo y un mec
 parametro de comparticion, basado en la distancia de crowding. Nuestra implementacion se valido frente
 a la de pymoo (Blank y Deb, 2020) en el apartado 5.10.
 
-#### 3.A.4 Sobreajuste en la seleccion con wrapper
+#### 3.7.4 Sobreajuste en la busqueda: complemento de 3.5
 
-Un riesgo conocido del enfoque wrapper es el sobreajuste. Loughrey y Cunningham (2005) muestran que,
-cuantos mas estados visita la busqueda, mayor es la probabilidad de encontrar un subconjunto con alta
-precision interna pero mala generalizacion, y proponen un GA con parada temprana para reducirlo; Kohavi
-y John (1997) ya discuten el problema, y Xue et al. (2016) senalan el sesgo de seleccion cuando se usan
-todos los datos durante la busqueda. Esto justifica dos decisiones de este trabajo: separar una
-particion de test que la busqueda nunca ve (apartado 4.7) y comparar en la discusion el error de
-validacion cruzada con el error de test; ademas, el presupuesto limita la intensidad de la busqueda.
+Ademas de lo expuesto en la seccion 3.5, Loughrey y Cunningham (2005) muestran que, cuantos mas estados
+visita la busqueda wrapper, mayor es la probabilidad de encontrar un subconjunto con alta precision
+interna pero mala generalizacion, y proponen un GA con parada temprana para reducirlo; Xue et al. (2016)
+senalan ademas el sesgo de seleccion cuando se usan todos los datos durante la busqueda. Esto justifica
+dos decisiones de este trabajo: separar una particion de test que la busqueda nunca ve (apartado 4.7) y
+comparar en la discusion el error de validacion cruzada con el de test; ademas, el presupuesto limita la
+intensidad de la busqueda.
 
-#### 3.A.5 Posicionamiento de este trabajo
+#### 3.7.5 Posicionamiento de este trabajo
 
 Xue et al. (2016) senalan que faltan guias completas sobre las fortalezas y debilidades de los distintos
 enfoques, y que el coste computacional, por el gran numero de evaluaciones, es una limitacion
@@ -101,27 +124,6 @@ sustitutos. Este trabajo compara, a pequena escala, cuatro metaheuristicas monoo
 busqueda tabu) y NSGA-II bajo la misma funcion objetivo, el mismo clasificador, las mismas particiones y
 el mismo presupuesto de evaluaciones, junto con metodos clasicos (seccion 5, parte B). Los modelos
 sustitutos quedan como trabajo futuro.
-<!-- REVISAR: ajusta esta ultima frase cuando Javier tenga los resultados finales y sepas que conclusiones saca la discusion. -->
-# 3.1 El problema de seleccion de variables · B
-Seleccionar variables persigue tres objetivos: mejorar la prediccion, obtener modelos mas rapidos y baratos de usar y entender mejor el proceso que genera los datos (Guyon y Elisseeff, 2003). Los metodos se agrupan en tres familias segun como se relacionan con el modelo: filtros, wrappers y metodos embebidos. Las tres aparecen en este trabajo: la informacion mutua es un filtro, todos los metodos de busqueda (SFS y las metaheuristicas) son wrappers y LASSO es embebido.
-
-# 3.2 Filtros · B
-Un filtro puntua las variables con una medida estadistica calculada solo con los datos, sin entrenar el modelo final, y se queda con las mejores. Son muy rapidos y no dependen del clasificador. La informacion mutua es una de las medidas mas usadas porque detecta cualquier tipo de dependencia, no solo la lineal; Battiti (1994) la propuso para elegir variables de forma voraz teniendo en cuenta tambien la redundancia con las ya elegidas, idea que Peng, Long y Ding (2005) formalizaron con el criterio mRMR (maxima relevancia, minima redundancia). La limitacion de los filtros univariantes es que evaluan cada variable por separado: no ven variables que solo son utiles en combinacion ni el sesgo del clasificador que se usara despues.
-
-# 3.3 Wrappers · B
-Kohavi y John (1997) formalizaron el enfoque wrapper: la seleccion es una busqueda en el espacio de subconjuntos y el propio algoritmo de aprendizaje, usado como caja negra, evalua cada candidato, normalmente con validacion cruzada. Su ventaja es que elige las variables que mejor funcionan con ese clasificador concreto; su inconveniente, el coste, porque cada evaluacion entrena modelos. Las estrategias de busqueda clasicas son voraces: la seleccion secuencial hacia delante (Whitney, 1971) y su version flotante (SFFS), que permite quitar variables ya anadidas (Pudil, Novovicova y Kittler, 1994). Las metaheuristicas son otra forma de recorrer el mismo espacio, con mas capacidad de escapar de optimos locales; Xue et al. (2016) revisan su uso en seleccion de variables (ver 3.x).
-
-# 3.4 Metodos embebidos · B
-En los metodos embebidos la seleccion forma parte del entrenamiento. El ejemplo de referencia es LASSO (Tibshirani, 1996): una penalizacion sobre la suma de los valores absolutos de los coeficientes lleva muchos de ellos exactamente a cero, de modo que el modelo ajustado ya indica que variables se usan. Es mucho mas barato que un wrapper, pero queda ligado a un modelo concreto (lineal, en el caso de LASSO).
-
-# 3.5 Sobreajuste en la seleccion y comparacion rigurosa · B
-Cuando una busqueda intensiva se guia por la estimacion de validacion cruzada, esa estimacion acaba sobreajustada: es optimista y no sirve para comparar metodos de seleccion entre si. Reunanen (2003) lo mostro empiricamente y concluyo que el rendimiento final debe medirse en un conjunto de test independiente; con ese criterio, algunas ventajas atribuidas a busquedas mas exhaustivas frente a otras mas simples desaparecian. Cawley y Talbot (2010) muestran que este sobreajuste en la seleccion de modelos puede ser tan grande como las diferencias entre algoritmos. Por eso este trabajo separa un 30 % de test que la busqueda no ve nunca (4.7) y analiza la diferencia entre error CV y error de test. Para comparar varios metodos se siguen las recomendaciones de Demsar (2006): test de Friedman para todos a la vez y test de rangos con signo de Wilcoxon por pares.
-
-# 3.6 El NIPS 2003 Feature Selection Challenge · B
-Madelon procede de este concurso, en el que se propusieron cinco conjuntos de datos de dominios distintos y se pedia clasificar con el menor numero de variables posible (Guyon et al., 2004). Participaron 78 grupos; las mejores propuestas combinaban filtros, wrappers o metodos embebidos con random forests, metodos de nucleo o redes neuronales. Al ser un problema con variables relevantes conocidas y mucho ruido, sigue siendo un banco de pruebas habitual para metodos de seleccion.
-
-# 3.x Metaheuristicas y NSGA-II · A
-<!-- Lo escribe Persona A -->
 
 ## 4. Formulacion matematica · A
 # 4.1 Notacion y espacio de busqueda
@@ -404,12 +406,57 @@ Coste. NSGA-II es tambien el mas rapido de los metodos con presupuesto completo 
 - El frente de Pareto de NSGA-II recupera la dimension intrinseca de Madelon (5 variables).
 
 ## 9. Discusion  ·  Ambos
-Que metodo funciona mejor, cuando y por que. Sobreajuste (error CV frente a test). Limitaciones.
+# 9. Discusión
+
+Los experimentos muestran que no existe una metaheurística que sea la mejor en todos los escenarios. El rendimiento depende de la dimensionalidad del conjunto de datos, de la estructura de las variables y de la formulación de la función objetivo.
+
+En Breast Cancer, las cinco metaheurísticas monoobjetivo y NSGA-II consiguen errores de validación cruzada reducidos. Sin embargo, las diferencias de precisión en test entre los métodos estocásticos no resultan significativas después de aplicar la corrección de Holm. Esto indica que una mejora durante la búsqueda no implica necesariamente una mejora equivalente en datos no utilizados durante la optimización.
+
+La brecha entre el error de validación cruzada y el error de test es especialmente relevante en los métodos wrapper. Al evaluar numerosos subconjuntos, la búsqueda puede encontrar combinaciones que se ajustan accidentalmente a las particiones de validación. Por ello, la precisión de test constituye una medida necesaria para evaluar la capacidad de generalización y no debe confundirse con el mejor valor encontrado durante la optimización.
+
+En Madelon aparecen diferencias más acusadas. NSGA-II obtiene una precisión media en test cercana al 0,896 y selecciona aproximadamente ocho variables. SFS obtiene un resultado similar, aunque está limitado por el presupuesto de evaluaciones y solo puede completar seis pasos. En cambio, las metaheurísticas monoobjetivo seleccionan subconjuntos mucho mayores y no consiguen superar claramente a la búsqueda aleatoria en precisión de test.
+
+Este comportamiento se relaciona con la función objetivo monoobjetivo utilizada. El peso asignado a la reducción del número de variables es pequeño, por lo que la mejora asociada a eliminar una característica puede quedar oculta por las variaciones del error de clasificación. En un conjunto de 500 variables, esta dificultad provoca que los algoritmos mantengan numerosas variables irrelevantes.
+
+NSGA-II evita parcialmente este problema al tratar el error de clasificación y el número de variables como objetivos independientes. La selección por dominancia y distancia de crowding permite conservar soluciones de diferentes tamaños y explorar compromisos entre precisión y simplicidad. El frente de Pareto de Madelon muestra que un subconjunto reducido puede conseguir un error considerablemente menor que el obtenido utilizando todas las variables.
+
+También deben considerarse las limitaciones del estudio. Se utilizan dos conjuntos de datos y un único clasificador principal, por lo que no es posible generalizar los resultados a cualquier problema de selección de características. Además, el presupuesto de evaluaciones limita la exploración, especialmente en Madelon. Los métodos clásicos como LASSO e información mutua realizan menos evaluaciones wrapper, por lo que sus costes no son directamente equivalentes a los de las metaheurísticas.
+
+En conjunto, los resultados sugieren que la formulación del problema es tan importante como el algoritmo de búsqueda. La optimización multiobjetivo resulta especialmente interesante cuando la reducción de dimensionalidad es un objetivo prioritario y no debe quedar subordinada a un peso fijo dentro de una función escalar.
 
 ## 10. Conclusiones y trabajo futuro  ·  Ambos
+# 10. Conclusiones y trabajo futuro
+
+El proyecto ha abordado la selección de características como un problema de optimización combinatoria y ha desarrollado cinco metaheurísticas para explorar el espacio de subconjuntos: GA, BPSO, SA, búsqueda tabú y NSGA-II.
+
+La comparación experimental muestra que el comportamiento de los métodos depende del conjunto de datos y de la formulación de la función objetivo. En Breast Cancer, los métodos de búsqueda obtienen buenos resultados de validación cruzada, pero las diferencias de generalización son pequeñas. En Madelon, NSGA-II destaca al encontrar subconjuntos reducidos que mantienen una precisión elevada, mientras que las versiones monoobjetivo tienen dificultades para eliminar suficientes variables irrelevantes.
+
+Una conclusión importante es que optimizar únicamente el error de clasificación no garantiza obtener subconjuntos pequeños. La reducción de dimensionalidad debe incorporarse de forma suficientemente efectiva en la formulación del problema. NSGA-II permite abordar directamente este compromiso mediante dos objetivos y proporciona un conjunto de soluciones no dominadas en lugar de una única solución.
+
+El estudio también pone de manifiesto el riesgo de sobreajuste durante la selección wrapper. Por este motivo, es fundamental mantener una partición de test independiente que no participe en la búsqueda y utilizarla únicamente para evaluar la generalización.
+
+Como líneas futuras se proponen:
+
+- Evaluar más conjuntos de datos y clasificadores para comprobar la robustez de los resultados.
+- Estudiar diferentes pesos de la función objetivo monoobjetivo y estrategias de inicialización adaptadas a problemas de alta dimensionalidad.
+- Incorporar métodos multiobjetivo adicionales para comparar sus frentes de Pareto.
+- Investigar estrategias de reducción del coste de evaluación, como modelos sustitutos o evaluaciones aproximadas.
+- Analizar mecanismos de selección que reduzcan el sobreajuste producido por búsquedas wrapper intensivas.
+- Realizar experimentos con presupuestos y tamaños de población diferentes para estudiar la relación entre coste computacional y calidad de las soluciones.
+
+En definitiva, el proyecto muestra que la selección de características requiere considerar conjuntamente la calidad predictiva, la dimensionalidad y la capacidad de generalización. La elección de la metaheurística y, especialmente, la formulación de sus objetivos condicionan los resultados obtenidos.
 
 ## 11. Uso de la IA  ·  Ambos
-A partir de `docs/registro_ia.md`.
+
+Durante el desarrollo del proyecto se utilizaron herramientas de inteligencia artificial como apoyo a la planificación, comprensión, programación, revisión y documentación.
+
+Las herramientas se emplearon para proponer una estructura inicial del repositorio, explicar conceptos relacionados con la optimización combinatoria y las metaheurísticas, sugerir implementaciones y ayudar a interpretar errores detectados durante las pruebas. También se utilizaron para mejorar la redacción de algunos apartados de la memoria y organizar la presentación de los resultados.
+
+La inteligencia artificial no se consideró una fuente de resultados experimentales. Las cifras presentadas en la memoria proceden de los archivos generados por los scripts de experimentación. Las propuestas de código y documentación fueron revisadas frente a la implementación del proyecto.
+
+Durante la revisión se identificaron errores lógicos que requirieron comprobación y corrección, como problemas en la gestión del presupuesto de evaluaciones y en la lógica de la búsqueda tabú. Esto pone de manifiesto que las respuestas generadas automáticamente pueden contener errores y deben verificarse mediante pruebas y análisis del código.
+
+El registro de las interacciones más relevantes, las herramientas utilizadas y los resultados obtenidos se recoge en el archivo `docs/registro_ia.md`.
 
 ## 12. Referencias y anexos
 
@@ -470,4 +517,20 @@ Whitney, A. W. (1971). A direct method of nonparametric measurement selection. I
 Wolberg, W., Mangasarian, O., Street, N. y Street, W. (1993). Breast Cancer Wisconsin (Diagnostic) [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5DW2B
 Xue, B., Zhang, M., Browne, W. N. y Yao, X. (2016). A survey on evolutionary computation approaches to feature selection. IEEE Transactions on Evolutionary Computation, 20(4), 606-626. https://doi.org/10.1109/TEVC.2015.2504420
 # Referencias de Persona A
-<!-- Kennedy y Eberhart (1997), Kirkpatrick et al. (1983), Glover (1986), Deb et al. (2002), pymoo... -->
+
+Agrawal, P., Abutarboush, H. F., Ganesh, T. y Mohamed, A. W. (2021). Metaheuristic algorithms on feature selection: A survey of one decade of research (2009-2019). IEEE Access, 9, 26766-26791. https://doi.org/10.1109/ACCESS.2021.3056407
+Blank, J. y Deb, K. (2020). pymoo: Multi-objective optimization in Python. IEEE Access, 8, 89497-89509. https://doi.org/10.1109/ACCESS.2020.2990567
+Deb, K., Pratap, A., Agarwal, S. y Meyarivan, T. (2002). A fast and elitist multiobjective genetic algorithm: NSGA-II. IEEE Transactions on Evolutionary Computation, 6(2), 182-197. https://doi.org/10.1109/4235.996017
+Glover, F. (1986). Future paths for integer programming and links to artificial intelligence. Computers & Operations Research, 13(5), 533-549. https://doi.org/10.1016/0305-0548(86)90048-1
+Glover, F. (1989). Tabu search - Part I. ORSA Journal on Computing, 1(3), 190-206. https://doi.org/10.1287/ijoc.1.3.190
+Hamdani, T. M., Won, J.-M., Alimi, A. M. y Karray, F. (2007). Multi-objective feature selection with NSGA II. En Adaptive and Natural Computing Algorithms (ICANNGA 2007), Lecture Notes in Computer Science, vol. 4431, 240-247. Springer. https://doi.org/10.1007/978-3-540-71618-1_27
+Kennedy, J. y Eberhart, R. C. (1997). A discrete binary version of the particle swarm algorithm. En 1997 IEEE International Conference on Systems, Man, and Cybernetics, vol. 5, 4104-4108. https://doi.org/10.1109/ICSMC.1997.637339
+Kirkpatrick, S., Gelatt, C. D. y Vecchi, M. P. (1983). Optimization by simulated annealing. Science, 220(4598), 671-680. https://doi.org/10.1126/science.220.4598.671
+Kohavi, R. y John, G. H. (1997). Wrappers for feature subset selection. Artificial Intelligence, 97(1-2), 273-324. https://doi.org/10.1016/S0004-3702(97)00043-X
+Loughrey, J. y Cunningham, P. (2005). Overfitting in wrapper-based feature subset selection: The harder you try the worse it gets. En M. Bramer, F. Coenen y T. Allen (eds.), Research and Development in Intelligent Systems XXI (AI-2004), 33-43. Springer. https://doi.org/10.1007/1-84628-102-4_3
+Meiri, R. y Zahavi, J. (2006). Using simulated annealing to optimize the feature selection problem in marketing applications. European Journal of Operational Research, 171(3), 842-858. https://doi.org/10.1016/j.ejor.2004.09.010
+Siedlecki, W. y Sklansky, J. (1989). A note on genetic algorithms for large-scale feature selection. Pattern Recognition Letters, 10(5), 335-347. https://doi.org/10.1016/0167-8655(89)90037-8
+Xue, B., Zhang, M. y Browne, W. N. (2013). Particle swarm optimization for feature selection in classification: A multi-objective approach. IEEE Transactions on Cybernetics, 43(6), 1656-1671. https://doi.org/10.1109/TSMCB.2012.2227469
+Xue, B., Zhang, M., Browne, W. N. y Yao, X. (2016). A survey on evolutionary computation approaches to feature selection. IEEE Transactions on Evolutionary Computation, 20(4), 606-626. https://doi.org/10.1109/TEVC.2015.2504420
+Zhang, H. y Sun, G. (2002). Feature selection using tabu search method. Pattern Recognition, 35(3), 701-711. https://doi.org/10.1016/S0031-3203(01)00046-2
+

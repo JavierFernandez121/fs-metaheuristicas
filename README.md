@@ -43,9 +43,11 @@ Toda la configuración (datasets, semillas, presupuesto, parámetros) está en
 │   └── metaheuristics/
 │       ├── base.py        interfaz común (Result) y utilidades
 │       ├── random_search.py   línea base (implementada, sirve de ejemplo)
-│       ├── ga.py  bpso.py  sa.py  tabu.py  nsga2.py   (pseudocódigo + TODO)
+│       ├── ga.py  bpso.py  sa.py  tabu.py  nsga2.py   (metaheurísticas propias)
+│       └── _guard.py       protección frente a bucles infinitos por la caché
 ├── experiments/           config.py, run_all.py, make_tables.py, make_figures.py
-├── tests/                 pruebas rápidas de interfaz y estadística
+├── tests/                 pruebas de interfaz, estadística y de los métodos de A
+├── herramientas_a/        ajuste de parámetros y validación de NSGA-II frente a pymoo (+ CSV)
 ├── results/               CSV de cada ejecución + curvas de convergencia
 ├── figures/               figuras generadas por scripts
 ├── docs/                  glosario.md, registro_ia.md

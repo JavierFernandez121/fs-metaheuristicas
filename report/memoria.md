@@ -14,7 +14,7 @@ Los métodos se evalúan mediante un enfoque wrapper, utilizando un clasificador
 
 Se estudian tanto la calidad predictiva como el número de características seleccionadas, el coste computacional y la capacidad de generalización. Además, se analiza el compromiso entre ambos objetivos mediante el frente de Pareto obtenido por NSGA-II.
 
-Los resultados muestran que el rendimiento depende tanto de la estructura del conjunto de datos como de la formulación del problema. En particular, NSGA-II resulta especialmente adecuado para Madelon, donde permite encontrar subconjuntos pequeños con elevada capacidad predictiva. También se observa que una búsqueda intensiva basada en validación cruzada puede producir sobreajuste durante la selección de variables.
+Los resultados muestran que el rendimiento depende tanto de la estructura del conjunto de datos como de la formulación del problema. En particular, NSGA-II resulta especialmente adecuado para Madelon: con unas ocho variables alcanza una precisión en test de 0,896, frente a 0,509 con las 500 variables, mientras que las cuatro metaheurísticas monoobjetivo no mejoran a la búsqueda aleatoria. También se observa que una búsqueda intensiva basada en validación cruzada puede producir sobreajuste durante la selección de variables.
 
 
 ## 2. Introduccion y motivacion  ·  Ambos
@@ -38,10 +38,7 @@ Cuando una busqueda intensiva se guia por la estimacion de validacion cruzada, e
 # 3.6 El NIPS 2003 Feature Selection Challenge · B
 Madelon procede de este concurso, en el que se propusieron cinco conjuntos de datos de dominios distintos y se pedia clasificar con el menor numero de variables posible (Guyon et al., 2004). Participaron 78 grupos; las mejores propuestas combinaban filtros, wrappers o metodos embebidos con random forests, metodos de nucleo o redes neuronales. Al ser un problema con variables relevantes conocidas y mucho ruido, sigue siendo un banco de pruebas habitual para metodos de seleccion.
 
-# 3.x Metaheuristicas y NSGA-II · A
-
-
-### 3.7 Metaheuristicas y NSGA-II  ·  A
+# 3.7 Metaheuristicas y NSGA-II · A
 
 #### 3.7.1 La busqueda de subconjuntos con metaheuristicas
 
@@ -323,6 +320,64 @@ Coste de la evaluacion. Cada evaluacion entrena 5 modelos. En un problema del ta
 NSGA-II y la comparabilidad. fitness.multi no actualiza el mejor f ni la curva de convergencia, por lo que NSGA-II evalua tambien f(x) en cada individuo (sale de la cache, sin coste), ver 5.7.
 Cambio de interfaz de scikit-learn. En la version 1.8 el parametro penalty de LogisticRegression pasa a estar obsoleto en favor de l1_ratio; baselines.py elige la sintaxis segun la version instalada para funcionar en ambas.
 
+
+### 6.A Implementacion de los metodos de busqueda  ·  A
+
+**Organizacion.** Cada metodo vive en su propio fichero de `src/fsmeta/metaheuristics/` (`ga.py`,
+`bpso.py`, `sa.py`, `tabu.py`, `nsga2.py`) y comparte con los demas `base.py` (resultado comun, mascara
+aleatoria y vecino por inversion de bits) y `_guard.py` (proteccion frente a la cache, ver mas abajo). Las
+pruebas estan en `tests/test_persona_a.py` y los scripts de ajuste de parametros y de validacion frente
+a pymoo, en `herramientas_a/`. El nucleo de todos los metodos es implementacion propia; pymoo se usa
+solo para validar NSGA-II (apartado 5.10).
+
+**Interfaz comun.** Cada metodo es una funcion `run(fitness, rng, **params)` que devuelve un `Result`.
+Usa un unico generador aleatorio con semilla, por lo que cada ejecucion es reproducible, y se detiene
+cuando la funcion objetivo lanza `BudgetExhausted`, devolviendo la mejor solucion encontrada. La mejor
+mascara y la curva de convergencia las guarda la propia funcion objetivo, de modo que los cinco metodos
+se miden exactamente igual. Las soluciones son mascaras booleanas y, tras cada operador, se repara
+cualquier mascara vacia activando una variable al azar (restriccion `|x| >= 1`).
+
+**Decisiones de diseno.**
+- *Poblacion inicial.* Cada individuo usa una densidad de unos distinta, tomada al azar en `[0,02, 0,5]`
+  (`[0,05, 0,5]` en NSGA-II), para cubrir tamanos de subconjunto variados desde el principio.
+- *Recocido simulado.* La temperatura inicial se calibra con 20 vecinos de la solucion inicial; esas
+  evaluaciones gastan presupuesto y cuentan para el mejor global.
+- *Busqueda tabu.* Con `n = 500`, evaluar los 500 vecinos gastaria el presupuesto en pocas iteraciones, asi
+  que cada iteracion muestrea `n_neighbors` vecinos; la tenencia por defecto es `max(5, round(sqrt(n)))`.
+- *NSGA-II.* La ordenacion no dominada se calcula con una matriz de dominancia vectorizada, y el frente
+  devuelto es el primer frente de la poblacion final, sin objetivos repetidos.
+
+**Dificultades encontradas.**
+1. *La cache sin coste puede dejar un metodo en un bucle infinito.* En `fitness.py` las mascaras repetidas
+   salen de la cache y no gastan presupuesto, de modo que un metodo que converge y solo propone mascaras ya
+   vistas no agota nunca el presupuesto. `_guard.py` corta la busqueda tras 3000 evaluaciones seguidas sin
+   ningun entrenamiento nuevo. En los experimentos con datos reales no llega a actuar; se detecto con
+   pruebas de espacio de busqueda pequeno (6 variables, 63 mascaras posibles), que tambien dejaron al
+   descubierto el mismo problema en la busqueda aleatoria.
+2. *`fitness.multi()` no actualiza el mejor valor ni el historial.* Sin ello, NSGA-II salia sin mejor
+   solucion en las tablas. Ahora cada individuo se evalua tambien con `fitness(mask)`, que sale de la cache
+   y no gasta presupuesto.
+3. *Dos errores en la busqueda tabu.* La aspiracion nunca se aplicaba y la diversificacion saltaba cada 31
+   iteraciones aunque la busqueda estuviera mejorando, porque el mejor global se leia despues de evaluar
+   los vecinos, cuando la funcion objetivo ya lo habia actualizado. Se detectaron al revisar el codigo; las
+   pruebas automaticas no los detectaron. Se corrigieron guardando el mejor global antes de evaluar los
+   vecinos, se repitio el ajuste de parametros de la seccion 5.9 y se volvieron a ejecutar los experimentos
+   de tabu.
+4. *Una prueba que se quedaba colgada.* Recorria todos los metodos del registro, incluida la busqueda
+   aleatoria, que no tiene proteccion frente a la cache. La primera hipotesis (ordenacion lenta de
+   NSGA-II) era incorrecta; la ordenacion se vectorizo de todos modos, y la prueba paso a cubrir solo los
+   metodos de Persona A.
+
+**Pruebas.** `tests/test_persona_a.py` comprueba que la ordenacion no dominada coincide con una
+comprobacion por fuerza bruta, que se respeta el presupuesto y la restriccion `|x| >= 1`, que la curva de
+convergencia no empeora, que la misma semilla da el mismo resultado, que el frente de NSGA-II no tiene
+soluciones dominadas, que los metodos terminan cuando el espacio de busqueda es mas pequeno que el
+presupuesto y que encuentran las variables informativas de un problema sintetico. Con las pruebas de
+`tests/test_basics.py`, `pytest -q` ejecuta 24 pruebas.
+
+**Ejecucion.** Los comandos para instalar, ejecutar las pruebas y reproducir los experimentos estan en
+el `README.md`.
+
 ## 7. Datos  ·  B
 # 7.1 Conjuntos utilizados
 Dataset	Muestras	Variables	Clases	Uso	Licencia
@@ -498,77 +553,60 @@ rechazo de lo que propuso la IA.]
 
 ## 12. Referencias y anexos
 
-### Referencias (parte A)
+### Referencias
 
-- Agrawal, P., Abutarboush, H. F., Ganesh, T. y Mohamed, A. W. (2021). Metaheuristic algorithms on
-  feature selection: A survey of one decade of research (2009-2019). *IEEE Access*, 9, 26766-26791.
-  https://doi.org/10.1109/ACCESS.2021.3056407
-- Blank, J. y Deb, K. (2020). pymoo: Multi-objective optimization in Python. *IEEE Access*, 8, 89497-89509.
-  https://doi.org/10.1109/ACCESS.2020.2990567
-- Deb, K., Pratap, A., Agarwal, S. y Meyarivan, T. (2002). A fast and elitist multiobjective genetic
-  algorithm: NSGA-II. *IEEE Transactions on Evolutionary Computation*, 6(2), 182-197.
-  https://doi.org/10.1109/4235.996017
-- Glover, F. (1986). Future paths for integer programming and links to artificial intelligence.
-  *Computers & Operations Research*, 13(5), 533-549. https://doi.org/10.1016/0305-0548(86)90048-1
-- Glover, F. (1989). Tabu search - Part I. *ORSA Journal on Computing*, 1(3), 190-206.
-  https://doi.org/10.1287/ijoc.1.3.190
-- Hamdani, T. M., Won, J.-M., Alimi, A. M. y Karray, F. (2007). Multi-objective feature selection with
-  NSGA II. En *Adaptive and Natural Computing Algorithms (ICANNGA 2007)*, Lecture Notes in Computer
-  Science, vol. 4431, 240-247. Springer. https://doi.org/10.1007/978-3-540-71618-1_27
-- Kennedy, J. y Eberhart, R. C. (1997). A discrete binary version of the particle swarm algorithm. En
-  *1997 IEEE International Conference on Systems, Man, and Cybernetics*, vol. 5, 4104-4108.
-  https://doi.org/10.1109/ICSMC.1997.637339
-- Kirkpatrick, S., Gelatt, C. D. y Vecchi, M. P. (1983). Optimization by simulated annealing. *Science*,
-  220(4598), 671-680. https://doi.org/10.1126/science.220.4598.671
-- Kohavi, R. y John, G. H. (1997). Wrappers for feature subset selection. *Artificial Intelligence*,
-  97(1-2), 273-324. https://doi.org/10.1016/S0004-3702(97)00043-X
-- Loughrey, J. y Cunningham, P. (2005). Overfitting in wrapper-based feature subset selection: The
-  harder you try the worse it gets. En M. Bramer, F. Coenen y T. Allen (eds.), *Research and Development
-  in Intelligent Systems XXI (AI-2004)*, 33-43. Springer. https://doi.org/10.1007/1-84628-102-4_3
-- Meiri, R. y Zahavi, J. (2006). Using simulated annealing to optimize the feature selection problem in
-  marketing applications. *European Journal of Operational Research*, 171(3), 842-858.
-  https://doi.org/10.1016/j.ejor.2004.09.010
-- Siedlecki, W. y Sklansky, J. (1989). A note on genetic algorithms for large-scale feature selection.
-  *Pattern Recognition Letters*, 10(5), 335-347. https://doi.org/10.1016/0167-8655(89)90037-8
-- Xue, B., Zhang, M. y Browne, W. N. (2013). Particle swarm optimization for feature selection in
-  classification: A multi-objective approach. *IEEE Transactions on Cybernetics*, 43(6), 1656-1671.
-  https://doi.org/10.1109/TSMCB.2012.2227469
-- Xue, B., Zhang, M., Browne, W. N. y Yao, X. (2016). A survey on evolutionary computation approaches to
-  feature selection. *IEEE Transactions on Evolutionary Computation*, 20(4), 606-626.
-  https://doi.org/10.1109/TEVC.2015.2504420
-- Zhang, H. y Sun, G. (2002). Feature selection using tabu search method. *Pattern Recognition*, 35(3),
-  701-711. https://doi.org/10.1016/S0031-3203(01)00046-2
-# Referencias de Persona B (comprobadas: DOI o enlace)
+Agrawal, P., Abutarboush, H. F., Ganesh, T. y Mohamed, A. W. (2021). Metaheuristic algorithms on feature selection: A survey of one decade of research (2009-2019). *IEEE Access*, 9, 26766-26791. https://doi.org/10.1109/ACCESS.2021.3056407
+
 Battiti, R. (1994). Using mutual information for selecting features in supervised neural net learning. IEEE Transactions on Neural Networks, 5(4), 537-550. https://doi.org/10.1109/72.298224
+
+Blank, J. y Deb, K. (2020). pymoo: Multi-objective optimization in Python. *IEEE Access*, 8, 89497-89509. https://doi.org/10.1109/ACCESS.2020.2990567
+
 Cawley, G. C. y Talbot, N. L. C. (2010). On over-fitting in model selection and subsequent selection bias in performance evaluation. Journal of Machine Learning Research, 11, 2079-2107. https://www.jmlr.org/papers/v11/cawley10a.html
+
+Deb, K., Pratap, A., Agarwal, S. y Meyarivan, T. (2002). A fast and elitist multiobjective genetic algorithm: NSGA-II. *IEEE Transactions on Evolutionary Computation*, 6(2), 182-197. https://doi.org/10.1109/4235.996017
+
 Demsar, J. (2006). Statistical comparisons of classifiers over multiple data sets. Journal of Machine Learning Research, 7, 1-30. https://jmlr.org/papers/v7/demsar06a.html
+
+Glover, F. (1986). Future paths for integer programming and links to artificial intelligence. *Computers & Operations Research*, 13(5), 533-549. https://doi.org/10.1016/0305-0548(86)90048-1
+
+Glover, F. (1989). Tabu search - Part I. *ORSA Journal on Computing*, 1(3), 190-206. https://doi.org/10.1287/ijoc.1.3.190
+
 Guyon, I. (2004). Madelon [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5602H
-Guyon, I. y Elisseeff, A. (2003). An introduction to variable and feature selection. Journal of Machine Learning Research, 3, 1157-1182. https://jmlr.org/papers/v3/guyon03a.html
+
 Guyon, I., Gunn, S., Ben-Hur, A. y Dror, G. (2004). Result analysis of the NIPS 2003 feature selection challenge. Advances in Neural Information Processing Systems 17. https://proceedings.neurips.cc/paper/2004/hash/5e751896e527c862bf67251a474b3819-Abstract.html
-Kohavi, R. y John, G. H. (1997). Wrappers for feature subset selection. Artificial Intelligence, 97(1-2), 273-324. https://doi.org/10.1016/S0004-3702(97)00043-X
+
+Guyon, I. y Elisseeff, A. (2003). An introduction to variable and feature selection. Journal of Machine Learning Research, 3, 1157-1182. https://jmlr.org/papers/v3/guyon03a.html
+
+Hamdani, T. M., Won, J.-M., Alimi, A. M. y Karray, F. (2007). Multi-objective feature selection with NSGA II. En *Adaptive and Natural Computing Algorithms (ICANNGA 2007)*, Lecture Notes in Computer Science, vol. 4431, 240-247. Springer. https://doi.org/10.1007/978-3-540-71618-1_27
+
+Kennedy, J. y Eberhart, R. C. (1997). A discrete binary version of the particle swarm algorithm. En *1997 IEEE International Conference on Systems, Man, and Cybernetics*, vol. 5, 4104-4108. https://doi.org/10.1109/ICSMC.1997.637339
+
+Kirkpatrick, S., Gelatt, C. D. y Vecchi, M. P. (1983). Optimization by simulated annealing. *Science*, 220(4598), 671-680. https://doi.org/10.1126/science.220.4598.671
+
+Kohavi, R. y John, G. H. (1997). Wrappers for feature subset selection. *Artificial Intelligence*, 97(1-2), 273-324. https://doi.org/10.1016/S0004-3702(97)00043-X
+
+Loughrey, J. y Cunningham, P. (2005). Overfitting in wrapper-based feature subset selection: The harder you try the worse it gets. En M. Bramer, F. Coenen y T. Allen (eds.), *Research and Development in Intelligent Systems XXI (AI-2004)*, 33-43. Springer. https://doi.org/10.1007/1-84628-102-4_3
+
+Meiri, R. y Zahavi, J. (2006). Using simulated annealing to optimize the feature selection problem in marketing applications. *European Journal of Operational Research*, 171(3), 842-858. https://doi.org/10.1016/j.ejor.2004.09.010
+
 Peng, H., Long, F. y Ding, C. (2005). Feature selection based on mutual information: criteria of max-dependency, max-relevance, and min-redundancy. IEEE Transactions on Pattern Analysis and Machine Intelligence, 27(8), 1226-1238. https://ieeexplore.ieee.org/document/1453511
+
 Pudil, P., Novovicova, J. y Kittler, J. (1994). Floating search methods in feature selection. Pattern Recognition Letters, 15(11), 1119-1125. https://doi.org/10.1016/0167-8655(94)90127-9
+
 Reunanen, J. (2003). Overfitting in making comparisons between variable selection methods. Journal of Machine Learning Research, 3, 1371-1382. https://jmlr.org/papers/v3/reunanen03a.html
+
 Ross, B. C. (2014). Mutual information between discrete and continuous data sets. PLoS ONE, 9(2), e87357. https://doi.org/10.1371/journal.pone.0087357
+
+Siedlecki, W. y Sklansky, J. (1989). A note on genetic algorithms for large-scale feature selection. *Pattern Recognition Letters*, 10(5), 335-347. https://doi.org/10.1016/0167-8655(89)90037-8
+
 Tibshirani, R. (1996). Regression shrinkage and selection via the lasso. Journal of the Royal Statistical Society: Series B, 58(1), 267-288. https://doi.org/10.1111/j.2517-6161.1996.tb02080.x
+
 Whitney, A. W. (1971). A direct method of nonparametric measurement selection. IEEE Transactions on Computers, C-20(9), 1100-1103. https://doi.org/10.1109/T-C.1971.223410
+
 Wolberg, W., Mangasarian, O., Street, N. y Street, W. (1993). Breast Cancer Wisconsin (Diagnostic) [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5DW2B
-Xue, B., Zhang, M., Browne, W. N. y Yao, X. (2016). A survey on evolutionary computation approaches to feature selection. IEEE Transactions on Evolutionary Computation, 20(4), 606-626. https://doi.org/10.1109/TEVC.2015.2504420
-# Referencias de Persona A
 
-Agrawal, P., Abutarboush, H. F., Ganesh, T. y Mohamed, A. W. (2021). Metaheuristic algorithms on feature selection: A survey of one decade of research (2009-2019). IEEE Access, 9, 26766-26791. https://doi.org/10.1109/ACCESS.2021.3056407
-Blank, J. y Deb, K. (2020). pymoo: Multi-objective optimization in Python. IEEE Access, 8, 89497-89509. https://doi.org/10.1109/ACCESS.2020.2990567
-Deb, K., Pratap, A., Agarwal, S. y Meyarivan, T. (2002). A fast and elitist multiobjective genetic algorithm: NSGA-II. IEEE Transactions on Evolutionary Computation, 6(2), 182-197. https://doi.org/10.1109/4235.996017
-Glover, F. (1986). Future paths for integer programming and links to artificial intelligence. Computers & Operations Research, 13(5), 533-549. https://doi.org/10.1016/0305-0548(86)90048-1
-Glover, F. (1989). Tabu search - Part I. ORSA Journal on Computing, 1(3), 190-206. https://doi.org/10.1287/ijoc.1.3.190
-Hamdani, T. M., Won, J.-M., Alimi, A. M. y Karray, F. (2007). Multi-objective feature selection with NSGA II. En Adaptive and Natural Computing Algorithms (ICANNGA 2007), Lecture Notes in Computer Science, vol. 4431, 240-247. Springer. https://doi.org/10.1007/978-3-540-71618-1_27
-Kennedy, J. y Eberhart, R. C. (1997). A discrete binary version of the particle swarm algorithm. En 1997 IEEE International Conference on Systems, Man, and Cybernetics, vol. 5, 4104-4108. https://doi.org/10.1109/ICSMC.1997.637339
-Kirkpatrick, S., Gelatt, C. D. y Vecchi, M. P. (1983). Optimization by simulated annealing. Science, 220(4598), 671-680. https://doi.org/10.1126/science.220.4598.671
-Kohavi, R. y John, G. H. (1997). Wrappers for feature subset selection. Artificial Intelligence, 97(1-2), 273-324. https://doi.org/10.1016/S0004-3702(97)00043-X
-Loughrey, J. y Cunningham, P. (2005). Overfitting in wrapper-based feature subset selection: The harder you try the worse it gets. En M. Bramer, F. Coenen y T. Allen (eds.), Research and Development in Intelligent Systems XXI (AI-2004), 33-43. Springer. https://doi.org/10.1007/1-84628-102-4_3
-Meiri, R. y Zahavi, J. (2006). Using simulated annealing to optimize the feature selection problem in marketing applications. European Journal of Operational Research, 171(3), 842-858. https://doi.org/10.1016/j.ejor.2004.09.010
-Siedlecki, W. y Sklansky, J. (1989). A note on genetic algorithms for large-scale feature selection. Pattern Recognition Letters, 10(5), 335-347. https://doi.org/10.1016/0167-8655(89)90037-8
-Xue, B., Zhang, M. y Browne, W. N. (2013). Particle swarm optimization for feature selection in classification: A multi-objective approach. IEEE Transactions on Cybernetics, 43(6), 1656-1671. https://doi.org/10.1109/TSMCB.2012.2227469
-Xue, B., Zhang, M., Browne, W. N. y Yao, X. (2016). A survey on evolutionary computation approaches to feature selection. IEEE Transactions on Evolutionary Computation, 20(4), 606-626. https://doi.org/10.1109/TEVC.2015.2504420
-Zhang, H. y Sun, G. (2002). Feature selection using tabu search method. Pattern Recognition, 35(3), 701-711. https://doi.org/10.1016/S0031-3203(01)00046-2
+Xue, B., Zhang, M., Browne, W. N. y Yao, X. (2016). A survey on evolutionary computation approaches to feature selection. *IEEE Transactions on Evolutionary Computation*, 20(4), 606-626. https://doi.org/10.1109/TEVC.2015.2504420
 
+Xue, B., Zhang, M. y Browne, W. N. (2013). Particle swarm optimization for feature selection in classification: A multi-objective approach. *IEEE Transactions on Cybernetics*, 43(6), 1656-1671. https://doi.org/10.1109/TSMCB.2012.2227469
+
+Zhang, H. y Sun, G. (2002). Feature selection using tabu search method. *Pattern Recognition*, 35(3), 701-711. https://doi.org/10.1016/S0031-3203(01)00046-2 # Referencias de Persona B (comprobadas: DOI o enlace)

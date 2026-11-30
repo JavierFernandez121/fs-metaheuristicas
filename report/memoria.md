@@ -1,10 +1,7 @@
 # Seleccion de caracteristicas con metaheuristicas
 
-**Autores:** Persona A, Persona B
+**Autores:** Zayra Peña Juan (Persona A) y Javier Fernandez Muñoz (Persona B)
 **Asignatura:** Optimizacion y Heuristica · Grado en Ciencia e Ingenieria de Datos · ULPGC · 2026-2027
-
-> Borrador de la memoria. Cada seccion indica su responsable. Las cifras salen SIEMPRE de
-> `results/` (generadas por `experiments/`), nunca escritas a mano.
 
 ## 1. Resumen  ·  Ambos (al final)
 
@@ -537,7 +534,7 @@ En definitiva, el proyecto muestra que la selección de características requier
 4. **Frases de la seccion 8 que no cuadraban con los datos.** [Persona B: cuales eran, como se
    detectaron al comparar con las tablas y como se corrigieron.]
 5. **Referencias.** La IA propuso y verifico referencias, pero la lectura de los articulos corresponde a las
-   personas autoras. [Persona A: indica cuales has abierto y leido.]
+   personas autoras. Las afirmaciones sobre cada articulo se basan en sus resumenes e introducciones, no en una lectura completa de todos ellos, y deben tomarse con esa cautela.
 
 ### 11.4 Valoracion critica
 
@@ -548,8 +545,7 @@ extremos, una aspiracion que nunca actua sin dar ningun aviso, una causa de un f
 Ninguno lo detecto una prueba automatica por si sola: se encontraron revisando el codigo, ejecutando casos
 extremos y comparando con una libreria de referencia. Por eso todas las cifras salen de los ficheros
 generados por los scripts, el codigo de cada persona lo revisa la otra, y las referencias se comprueban
-abriendo los articulos. [Cada autor: una o dos frases sobre que parte del codigo entiende, que cambio o
-rechazo de lo que propuso la IA.]
+abriendo los articulos. Zayra Peña Juan ejecuto ella misma los scripts de ajuste de parametros y de validacion frente a pymoo y las pruebas, y decidio sobre lo que propuso la IA: conservar la version de `tabu.py` con la aspiracion y la diversificacion corregidas frente a una reescritura posterior, adoptar solo los dos cambios de parametros (BPSO `w = 0,9` y SA `k_max = 5`) que superaban el criterio de mejora mayor que dos errores estandar, mantener la tenencia automatica de tabu porque las alternativas probadas fueron algo peores, y repetir los experimentos de tabu tras corregirlo.
 
 ## 12. Referencias y anexos
 

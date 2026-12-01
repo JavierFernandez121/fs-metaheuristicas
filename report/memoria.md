@@ -1,8 +1,17 @@
 # Seleccion de caracteristicas con metaheuristicas
 
+<<<<<<< HEAD
 **Autores:** Zayra Peña Juan (Persona A) y Javier Fernandez Muñoz (Persona B)
 **Asignatura:** Optimizacion y Heuristica · Grado en Ciencia e Ingenieria de Datos · ULPGC · 2026-2027
 
+=======
+**Autores:** Zayra Penya Juan (Persona A) y Javier Fernández Muñoz (Persona B)
+**Asignatura:** Optimizacion y Heuristica · Grado en Ciencia e Ingenieria de Datos · ULPGC · 2026-2027
+
+> Cada seccion indica quien es su responsable (A, B o ambos). Todas las cifras salen de `results/`,
+> generadas por los scripts de `experiments/`.
+
+>>>>>>> d32e16c914d1beacbe3ed19d276bb8cd0253d0cb
 ## 1. Resumen  ·  Ambos (al final)
 
 Este proyecto estudia la selección automática de características como un problema de optimización combinatoria aplicado a la clasificación supervisada. El objetivo es encontrar subconjuntos de variables que permitan obtener una buena capacidad predictiva reduciendo, al mismo tiempo, la dimensionalidad de los datos. Para ello se implementan cinco metaheurísticas: algoritmo genético (GA), optimización por enjambre de partículas binaria (BPSO), recocido simulado (SA), búsqueda tabú y NSGA-II.
@@ -15,6 +24,14 @@ Los resultados muestran que el rendimiento depende tanto de la estructura del co
 
 
 ## 2. Introduccion y motivacion  ·  Ambos
+
+Cada vez es mas habitual trabajar con conjuntos de datos que tienen cientos o miles de variables: expresion de genes, imagenes, texto o sensores. No todas esas variables ayudan a predecir. Muchas son ruido o repiten informacion de otras, y meterlas en el modelo tiene tres costes: empeoran la precision (sobre todo en clasificadores basados en distancias, como k-NN), hacen el modelo mas lento y caro de usar y lo vuelven mas dificil de interpretar. Seleccionar un subconjunto pequeno de variables utiles ataca los tres problemas a la vez (Guyon y Elisseeff, 2003).
+
+El problema es que elegir ese subconjunto es dificil. Con n variables hay 2^n subconjuntos posibles: con las 500 variables de Madelon, un numero de unas 150 cifras, imposible de recorrer entero. Ademas, la calidad de un subconjunto solo se conoce de verdad entrenando el modelo con el y midiendo su error (enfoque wrapper; Kohavi y John, 1997), lo que convierte cada evaluacion en una operacion cara. Es, por tanto, un problema de optimizacion combinatoria con una funcion objetivo costosa, ruidosa y sin estructura que se pueda aprovechar analiticamente, justo el tipo de problema para el que se disenan las metaheuristicas (Xue et al., 2016). Hay dos dificultades anadidas: los dos objetivos naturales, equivocarse poco y usar pocas variables, entran en conflicto, y una busqueda muy intensa puede encontrar subconjuntos que solo funcionan bien por casualidad en los datos con los que se busco (Reunanen, 2003).
+
+En este trabajo se formula la seleccion de variables como un problema de optimizacion binaria, primero con un unico objetivo que combina error y tamano y despues como problema biobjetivo (seccion 4). Se implementan cinco metaheuristicas propias (algoritmo genetico, PSO binario, recocido simulado, busqueda tabu y NSGA-II) y se comparan, con el mismo clasificador, las mismas particiones y el mismo presupuesto de evaluaciones, con una busqueda aleatoria y con tres metodos clasicos: seleccion secuencial hacia delante, filtro por informacion mutua y LASSO (seccion 5). Los experimentos usan dos conjuntos reales de caracter muy distinto: Breast Cancer Wisconsin, pequeno y facil, y Madelon, del NIPS 2003 Feature Selection Challenge (Guyon et al., 2004), con 500 variables de las que solo 20 son relevantes (seccion 7). Ademas de la precision, se mide la generalizacion en una particion de test que la busqueda nunca ve, se comparan los metodos con tests estadisticos y, en Madelon, se comprueba cuantas de las variables realmente relevantes recupera cada metodo (seccion 8).
+
+La memoria se organiza asi: la seccion 3 revisa el estado del arte; la 4 presenta la formulacion matematica; la 5 describe los metodos y su ajuste; la 6 y la 7, la implementacion y los datos; la 8 recoge los resultados, que se discuten en la 9; la 10 resume las conclusiones y el trabajo futuro, y la 11 describe el uso de la inteligencia artificial durante el proyecto.
 
 ## 3. Descripcion del problema y estado del arte  ·  A: metaheuristicas y NSGA-II · B: filtros, wrappers y embebidos
 # 3.1 El problema de seleccion de variables · B
@@ -420,8 +437,8 @@ Aleatoria	0,9520 ± 0,0077	0,0241 ± 0,0013	0,0239 ± 0,0072	12,8 ± 3,0	3000
 SFS	0,9474	0,0226	0,0301	6	189
 (media ± desviacion tipica sobre 10 semillas; NSGA-II: la solucion de menor f de cada ejecucion)
 
-Calidad de la busqueda. Las cinco metaheuristicas bajan el error CV a 0,017-0,019, frente a 0,024 de la busqueda aleatoria con el mismo presupuesto y 0,035 con todas las variables (Friedman: chi2 = 44,3, p = 6·10^-8). Las diferencias con la busqueda aleatoria y con informacion mutua son significativas tras Holm para todas ellas (p_holm = 0,041, el minimo posible); entre metaheuristicas no hay diferencias significativas. La busqueda tabu obtiene el menor error CV medio (0,0173) y la curva de convergencia (figures/convergence_breast_cancer.png) muestra que es tambien la que mas rapido baja: la mediana de tabu alcanza f = 0,0266 a las 150 evaluaciones, valor al que la mediana del GA no llega hasta unas 300. NSGA-II arranca mas despacio pero a partir de unas 600 evaluaciones tiene la mejor mediana de f, empatada al final con tabu (0,0208).
-Generalizacion. En test la imagen cambia: las precisiones quedan entre 0,952 y 0,965 y, Friedman no detecta diferencias significativas (chi2 = 12,3, p = 0,055) y ningun par es significativo tras la correccion de Holm. LASSO, con solo 4 variables y 13 evaluaciones, obtiene la mejor precision en test (0,965) pese a tener el peor error CV.
+Calidad de la busqueda. Las cinco metaheuristicas bajan el error CV a 0,017-0,019, frente a 0,024 de la busqueda aleatoria con el mismo presupuesto y 0,035 con todas las variables (Friedman: chi2 = 44,3, p = 6·10^-8). Las diferencias con la busqueda aleatoria y con informacion mutua son significativas tras Holm para todas ellas (p_holm = 0,041, el minimo posible); entre metaheuristicas no hay diferencias significativas. La busqueda tabu obtiene el menor error CV medio (0,0173) y la curva de convergencia (figures/convergence_breast_cancer.png) muestra que es tambien la que mas rapido baja: la mediana de tabu alcanza f = 0,0266 a las 150 evaluaciones, valor al que la mediana del GA no llega hasta unas 300. NSGA-II arranca mas despacio, tiene la mejor mediana de f entre unas 600 y 1000 evaluaciones y al final queda practicamente empatado con tabu (0,0208 frente a 0,0207).
+Generalizacion. En test la imagen cambia: las precisiones quedan entre 0,952 y 0,965; Friedman no detecta diferencias significativas (chi2 = 12,3, p = 0,055) y ningun par es significativo tras la correccion de Holm. LASSO, con solo 4 variables y 13 evaluaciones, obtiene la mejor precision en test (0,965) pese a tener el peor error CV.
 Sobreajuste de la seleccion. Todos los wrappers tienen una brecha positiva de 0,018 a 0,030: el error en test es unas dos veces el error CV que creian haber conseguido. Con todas las variables la brecha es 0,006, y con LASSO, practicamente cero. Es exactamente el efecto descrito por Reunanen (2003): cuanto mas intensamente se optimiza la estimacion CV, mas optimista se vuelve. En Breast Cancer, el problema es tan facil que el margen de mejora real es pequeno (todas las variables ya dan 0,959) y el sobreajuste se come la ventaja de la busqueda (figures/boxplot_breast_cancer.png).
 Tamano del subconjunto. NSGA-II consigue el mismo error CV que el GA con la mitad de variables (6,1 frente a 12,7), porque su segundo objetivo empuja explicitamente hacia subconjuntos pequenos, mientras que en la funcion monoobjetivo el termino de tamano (1 - alpha = 0,01) solo desempata. Su frente (figures/pareto_breast_cancer.png) muestra que con 3 variables ya se baja de un 3 % de error CV y que a partir de 5 la mejora es marginal. El hipervolumen medio del frente final es 0,9445 ± 0,0014; es algo menor que el de la validacion de 5.10 (0,953) porque aqui se calcula sobre el frente de la poblacion final y alli sobre todas las mascaras evaluadas.
 
@@ -502,8 +519,11 @@ En definitiva, el proyecto muestra que la selección de características requier
 - **Claude (Anthropic).** Persona A lo uso para implementar los cinco metodos de busqueda (GA, BPSO, SA,
   busqueda tabu y NSGA-II), los scripts de ajuste de parametros y de validacion frente a pymoo, la
   depuracion de pruebas, la busqueda y verificacion de referencias del estado del arte y los borradores de
-  las secciones 3.7, 4 y 5. [Persona B: Claude u otra herramienta, para la estructura del repositorio, la
-  funcion objetivo, las lineas base, los metodos clasicos, los scripts de experimentos y la seccion 8.]
+  las secciones 3.7, 4 y 5. Persona B lo uso para planificar el trabajo y
+  repartirlo, para la estructura del repositorio, la funcion objetivo comun (cache y presupuesto), la carga
+  de datos, la busqueda aleatoria, los metodos clasicos (SFS, informacion mutua y LASSO), los tests
+  estadisticos, los scripts de experimentos, tablas y figuras, la revision del codigo de Persona A y los
+  borradores de las secciones 3.1-3.6, 5.11, 6, 7 y 8.
 - La IA no se uso como fuente de resultados: todas las cifras de la memoria salen de los ficheros que
   generan los scripts (`results/`, `herramientas_a/`).
 
@@ -515,7 +535,7 @@ En definitiva, el proyecto muestra que la selección de características requier
 | Depurar una prueba que se quedaba colgada | Se corrigio la prueba | La primera hipotesis de la IA (ordenacion lenta de NSGA-II) era incorrecta; la causa real era un metodo de busqueda aleatoria sin proteccion frente a la cache |
 | Ajustar parametros y validar NSGA-II frente a pymoo | Cociente de hipervolumen 0,999; ajuste de BPSO (`w = 0,9`) y SA (`k_max = 5`) | `k_max = 5` solo se confirmo en Breast Cancer; el script sobrescribia resultados anteriores y hubo que cambiarlo |
 | Buscar y verificar referencias para el estado del arte | 15 referencias con autores, ano, revista y DOI comprobados | La IA no leyo los articulos completos: lo que atribuye a cada uno viene de resumenes e introducciones, y hubo que abrirlos para confirmarlo |
-| [Persona B: peticion principal] | [resultado] | [problema] |
+| Construir el banco de pruebas comun (datos, funcion objetivo, lineas base, clasicos, estadistica y scripts), ejecutar los experimentos y redactar las secciones 5.11-8 | `fitness.py`, `baselines.py`, `stats.py` y los scripts de `experiments/`; 10 semillas por metodo estocastico en los dos conjuntos; tablas, figuras y analisis de variables relevantes de Madelon | Desde su entorno la IA no podia descargar Madelon (hubo que pasarle el zip de UCI); la primera tanda de experimentos se corto al cerrarse el proceso que la lanzo y hubo que repetirla; scikit-learn 1.8 cambio la sintaxis de la regresion logistica L1 |
 
 ### 11.3 Errores de la IA detectados y como se detectaron
 
@@ -523,7 +543,10 @@ En definitiva, el proyecto muestra que la selección de características requier
    gastan presupuesto, de modo que un metodo ya convergido puede no terminar nunca. Se detecto al revisar
    la funcion objetivo y se resolvio con un guardian que corta la busqueda tras muchas evaluaciones
    seguidas sin ningun entrenamiento nuevo. El mismo problema aparecia en la busqueda aleatoria
-   (`random_search.py`) [Persona B: como se resolvio o se documento].
+   (`random_search.py`): con 6 variables solo hay 63 mascaras posibles, menos que el
+   presupuesto de 500, y el bucle no terminaba. Se reprodujo con un problema sintetico, se corrigio
+   reutilizando el mismo guardian (`StallGuard`) y se anadio una prueba automatica que comprueba que todos
+   los metodos terminan cuando el espacio de busqueda es mas pequeno que el presupuesto.
 2. **NSGA-II sin historial.** `fitness.multi()` no actualiza el mejor valor ni la curva de convergencia, y
    NSGA-II devolvia una solucion vacia en las tablas. Se corrigio llamando tambien a `fitness(mask)`.
 3. **Dos errores en `tabu.py`.** La aspiracion nunca se aplicaba (el vecino se comparaba con `best_f`
@@ -531,8 +554,13 @@ En definitiva, el proyecto muestra que la selección de características requier
    aunque la busqueda estuviera mejorando. Los detecto Persona B al revisar el codigo; las pruebas
    automaticas no los detectaron. Se corrigio con tres lineas, se repitio el ajuste de la seccion 5.9 y se
    volvieron a ejecutar los experimentos de tabu, descartando los resultados antiguos.
-4. **Frases de la seccion 8 que no cuadraban con los datos.** [Persona B: cuales eran, como se
-   detectaron al comparar con las tablas y como se corrigieron.]
+4. **Frases de la seccion 8 que no cuadraban con los datos.** Al redactar la seccion 8, la IA escribio tres
+   afirmaciones que no salian de los datos: que la busqueda tabu alcanzaba en 150 evaluaciones lo que el GA
+   conseguia hacia las 600 (eran unas 300); que en Madelon una de cada diez semillas de NSGA-II quedaba por
+   detras en hipervolumen (eran dos, la 0 y la 6), y que la correlacion minima entre las variables
+   relevantes de Madelon era 0,69 (era 0,67). Se detectaron recalculando cada cifra desde los ficheros de
+   `results/` antes de dar el texto por bueno, y se corrigieron. Ademas, toda la seccion 8 se reviso de
+   nuevo tras repetir los experimentos de tabu.
 5. **Referencias.** La IA propuso y verifico referencias, pero la lectura de los articulos corresponde a las
    personas autoras. Las afirmaciones sobre cada articulo se basan en sus resumenes e introducciones, no en una lectura completa de todos ellos, y deben tomarse con esa cautela.
 

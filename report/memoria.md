@@ -1,17 +1,11 @@
 # Seleccion de caracteristicas con metaheuristicas
 
-<<<<<<< HEAD
-**Autores:** Zayra Peña Juan (Persona A) y Javier Fernandez Muñoz (Persona B)
-**Asignatura:** Optimizacion y Heuristica · Grado en Ciencia e Ingenieria de Datos · ULPGC · 2026-2027
-
-=======
-**Autores:** Zayra Penya Juan (Persona A) y Javier Fernández Muñoz (Persona B)
+**Autores:** Zayra Peña Juan (Persona A) y Javier Fernández Muñoz (Persona B)
 **Asignatura:** Optimizacion y Heuristica · Grado en Ciencia e Ingenieria de Datos · ULPGC · 2026-2027
 
 > Cada seccion indica quien es su responsable (A, B o ambos). Todas las cifras salen de `results/`,
 > generadas por los scripts de `experiments/`.
 
->>>>>>> d32e16c914d1beacbe3ed19d276bb8cd0253d0cb
 ## 1. Resumen  ·  Ambos (al final)
 
 Este proyecto estudia la selección automática de características como un problema de optimización combinatoria aplicado a la clasificación supervisada. El objetivo es encontrar subconjuntos de variables que permitan obtener una buena capacidad predictiva reduciendo, al mismo tiempo, la dimensionalidad de los datos. Para ello se implementan cinco metaheurísticas: algoritmo genético (GA), optimización por enjambre de partículas binaria (BPSO), recocido simulado (SA), búsqueda tabú y NSGA-II.
@@ -573,7 +567,7 @@ extremos, una aspiracion que nunca actua sin dar ningun aviso, una causa de un f
 Ninguno lo detecto una prueba automatica por si sola: se encontraron revisando el codigo, ejecutando casos
 extremos y comparando con una libreria de referencia. Por eso todas las cifras salen de los ficheros
 generados por los scripts, el codigo de cada persona lo revisa la otra, y las referencias se comprueban
-abriendo los articulos. Zayra Peña Juan ejecuto ella misma los scripts de ajuste de parametros y de validacion frente a pymoo y las pruebas, y decidio sobre lo que propuso la IA: conservar la version de `tabu.py` con la aspiracion y la diversificacion corregidas frente a una reescritura posterior, adoptar solo los dos cambios de parametros (BPSO `w = 0,9` y SA `k_max = 5`) que superaban el criterio de mejora mayor que dos errores estandar, mantener la tenencia automatica de tabu porque las alternativas probadas fueron algo peores, y repetir los experimentos de tabu tras corregirlo.
+en sus paginas oficiales (autores, ano, revista y DOI). Zayra Peña Juan ejecuto ella misma los scripts de ajuste de parametros y de validacion frente a pymoo y las pruebas, y decidio sobre lo que propuso la IA: conservar la version de `tabu.py` con la aspiracion y la diversificacion corregidas frente a una reescritura posterior, adoptar solo los dos cambios de parametros (BPSO `w = 0,9` y SA `k_max = 5`) que superaban el criterio de mejora mayor que dos errores estandar, mantener la tenencia automatica de tabu porque las alternativas probadas fueron algo peores, y repetir los experimentos de tabu tras corregirlo.
 
 ## 12. Referencias y anexos
 
